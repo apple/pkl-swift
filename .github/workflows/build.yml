@@ -261,7 +261,7 @@ jobs:
     - name: swift test (libpkl_static)
       run: |-
         mkdir -p .out/test-results/
-        swift test --traits libpkl_static -vv --parallel --num-workers 1 --xunit-output .out/test-results/xunit.xml -Xswiftc -warnings-as-errors
+        swift test --traits libpkl_static -Xlinker "$HOME/${LIBPKL_DIR}/lib/libpkl.a" -vv --parallel --num-workers 1 --xunit-output .out/test-results/xunit.xml -Xswiftc -warnings-as-errors
     - name: Upload Test Result XML
       if: '!cancelled()'
       uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
