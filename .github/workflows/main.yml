@@ -45,9 +45,6 @@ jobs:
         path: .out/test-results/**/*.xml
     container:
       image: swift:6.2-rhel-ubi9
-  test-pkl-0-33-0:
-    name: Test Pkl 0.33.0
-      image: swift:6.1-rhel-ubi9
   test-pkl-0-33-1:
     name: Test Pkl 0.33.1
     runs-on: ubuntu-latest
@@ -58,9 +55,6 @@ jobs:
     - name: Setup Pkl
       id: setup-pkl
       env:
-        PKL_VERSION: 0.33.0
-        PKL_FILENAME: pkl
-        PKL_DOWNLOAD_URL: https://github.com/apple/pkl/releases/download/0.33.0/pkl-linux-amd64
         PKL_VERSION: 0.33.1
         PKL_FILENAME: pkl
         PKL_DOWNLOAD_URL: https://github.com/apple/pkl/releases/download/0.33.1/pkl-linux-amd64
@@ -84,7 +78,6 @@ jobs:
       if: '!cancelled()'
       uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
       with:
-        name: test-results-xml-test-pkl-0-33-0
         name: test-results-xml-test-pkl-0-33-1
         path: .out/test-results/**/*.xml
     container:
@@ -211,7 +204,7 @@ jobs:
       LIBPKL_VERSION: 0.33.1
       LIBPKL_DIR: libpkl
     steps:
-    - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       with:
         persist-credentials: false
     - run: mkdir test-results/
@@ -274,7 +267,7 @@ jobs:
         name: test-results-xml-test-libpkl
         path: .out/test-results/**/*.xml
     container:
-      image: swift:6.1-rhel-ubi9
+      image: swift:6.2-rhel-ubi9
   test-format-license-headers:
     name: hawkeye-check
     runs-on: ubuntu-latest
@@ -307,15 +300,9 @@ jobs:
     - name: Setup Pkl
       id: setup-pkl
       env:
-<<<<<<< HEAD
-        PKL_VERSION: 0.33.0
-        PKL_FILENAME: pkl
-        PKL_DOWNLOAD_URL: https://github.com/apple/pkl/releases/download/0.33.0/pkl-linux-amd64
-=======
         PKL_VERSION: 0.33.1
         PKL_FILENAME: pkl
         PKL_DOWNLOAD_URL: https://github.com/apple/pkl/releases/download/0.33.1/pkl-linux-amd64
->>>>>>> be5bf94 (Add integration for libpkl)
       shell: bash
       run: |-
         DIR="$(mktemp -d /tmp/pkl-$PKL_VERSION-XXXXXX)"
@@ -329,11 +316,7 @@ jobs:
     if: '!cancelled()'
     needs:
     - test-pkl-0-25-3
-<<<<<<< HEAD
-    - test-pkl-0-33-0
-=======
     - test-pkl-0-33-1
->>>>>>> be5bf94 (Add integration for libpkl)
     - test-sim-ios-simulator
     - test-sim-watchos-simulator
     - test-sim-tvos-simulator
