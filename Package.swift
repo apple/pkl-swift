@@ -36,6 +36,24 @@ let package = Package(
             targets: ["PklSwift"]
         ),
     ],
+    traits: [
+        .trait(
+            name: "libpkl",
+            description:
+            "Make pkl-swift call into the libpkl C library, instead of spawning a child executable."
+        ),
+        .trait(
+            name: "libpkl_shared",
+            description:
+            "Make pkl-swift link to the shared libpkl library.",
+            enabledTraits: ["libpkl"]
+        ),
+        .trait(
+            name: "libpkl_static",
+            description: "Make pkl-swift link to the static libpkl library.",
+            enabledTraits: ["libpkl"]
+        ),
+    ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-system", from: "1.7.0"),
         .package(url: "https://github.com/swiftlang/swift-subprocess", from: "1.0.0"),
@@ -49,13 +67,22 @@ let package = Package(
         .target(
             name: "PklSwift",
             dependencies: [
-                "PklMessagePack", "PklSwiftInternals", "SemanticVersion",
+                "PklMessagePack",
+                "PklSwiftInternals",
+                "SemanticVersion",
+                .targetItem(name: "CLibPklShared", condition: .when(traits: ["libpkl_shared"])),
+                .targetItem(name: "CLibPklStatic", condition: .when(traits: ["libpkl_static"])),
                 .product(
                     name: "Subprocess", package: "swift-subprocess",
-                    condition: .when(platforms: [.macOS, .linux, .windows, .android, .custom("freebsd")])
+                    condition: .when(platforms: [
+                        .macOS, .linux, .windows, .android, .custom("freebsd"),
+                    ])
                 ),
             ],
-            swiftSettings: [.enableUpcomingFeature("StrictConcurrency")],
+            swiftSettings: [
+                .enableUpcomingFeature("StrictConcurrency"),
+                .define("libpkl", .when(traits: ["libpkl"])),
+            ],
         ),
         .target(
             name: "PklSwiftInternals",
@@ -68,6 +95,8 @@ let package = Package(
             ],
             swiftSettings: [.enableUpcomingFeature("StrictConcurrency")]
         ),
+        .systemLibrary(name: "CLibPklShared", pkgConfig: "libpkl"),
+        .systemLibrary(name: "CLibPklStatic", pkgConfig: "libpkl-static"),
         .executableTarget(
             name: "test-external-reader",
             dependencies: ["PklSwift"],
@@ -106,5 +135,5 @@ let package = Package(
         ),
     ],
     swiftLanguageModes: [.v5, .v6],
-    cxxLanguageStandard: .cxx20
+    cxxLanguageStandard: .cxx20,
 )

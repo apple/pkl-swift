@@ -25,11 +25,13 @@ import "@pkl.impl.ghactions/steps/SetupPkl.pkl"
 
 local swiftImage = "swift:6.2-rhel-ubi9"
 local xcodeVersion = "26.6"
-local pklCurrent: String(semver.isValid(this)) = "0.33.0"
+local pklCurrent: String(semver.isValid(this)) = "0.33.1"
 local pklDistributions: Listing<String(semver.isValid(this))> = new {
   "0.25.3"
   pklCurrent
 }
+local libpklVersion = pklCurrent
+local libpklDir = "libpkl"
 
 local typealias Platform =
   "iOS Simulator" | "watchOS Simulator" | "tvOS Simulator" | "visionOS Simulator" | "Mac Catalyst"
@@ -172,6 +174,86 @@ prb {
                 | xcpretty --report junit --output .out/test-results/test-sim-\#(simulator.platformId).xml
               """#
           }
+        }
+      }
+    }
+
+    ["test-libpkl"] {
+      `runs-on` = "ubuntu-latest"
+      env {
+        ["LIBPKL_VERSION"] = libpklVersion
+        ["LIBPKL_DIR"] = libpklDir
+      }
+      container {
+        image = swiftImage
+      }
+      steps {
+        catalog.`actions/checkout@v6`
+        new {
+          run = "mkdir test-results/"
+        }
+        new SetupPkl { version = pklCurrent }.step
+        (catalog.`actions/cache/restore@v5`) {
+          id = "libpkl-cache"
+          name = "Restore libpkl from cache"
+          with {
+            path = "~/\(libpklDir)"
+            key = "libpkl-\(libpklVersion)-${{ runner.os }}-${{ runner.arch }}"
+          }
+        }
+        // 2. Otherwise, build libpkl from source.
+        (catalog.`actions/setup-java@v5`) {
+          `if` = "steps.libpkl-cache.outputs.cache-hit != 'true'"
+          with {
+            `java-version` = "21"
+            distribution = "temurin"
+          }
+        }
+        new {
+          name = "Build libpkl from source"
+          `if` = "steps.libpkl-cache.outputs.cache-hit != 'true'"
+          run =
+            // language=bash
+            """
+            set -euo pipefail
+            git clone --depth 1 --branch "${LIBPKL_VERSION}" https://github.com/apple/pkl.git "$RUNNER_TEMP/pkl"
+            (cd "$RUNNER_TEMP/pkl" && ./gradlew --no-daemon libpkl:buildNative)
+            mkdir -p "$HOME/${LIBPKL_DIR}"
+
+            cp -R "$RUNNER_TEMP"/pkl/libpkl/build/native-libs/linux-amd64/. "$HOME/${LIBPKL_DIR}/"
+            """
+        }
+        (catalog.`actions/cache/save@v5`) {
+          name = "Upload libpkl to cache"
+          `if` = "steps.libpkl-cache.outputs.cache-hit != 'true'"
+          with {
+            path = "~/\(libpklDir)"
+            key = "libpkl-\(libpklVersion)-${{ runner.os }}-${{ runner.arch }}"
+          }
+        }
+        new {
+          name = "Configure libpkl environment"
+          run =
+            """
+            echo "PKG_CONFIG_PATH=$HOME/${LIBPKL_DIR}/lib/pkgconfig" >> "$GITHUB_ENV"
+            echo "LD_LIBRARY_PATH=$HOME/${LIBPKL_DIR}/lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+            """
+        }
+        new {
+          name = "swift test (libpkl)"
+          run =
+            """
+            mkdir -p .out/test-results/
+            swift test --traits libpkl_shared -vv --parallel --num-workers 1 --xunit-output .out/test-results/xunit.xml -Xswiftc -warnings-as-errors
+            """
+        }
+        new {
+          name = "swift test (libpkl_static)"
+          run =
+            """
+            mkdir -p .out/test-results/
+            swift test --traits libpkl_static -Xlinker "$HOME/${LIBPKL_DIR}/lib/libpkl.a" -vv --parallel --num-workers 1 --xunit-output .out/test-results/xunit.xml -Xswiftc -warnings-as-errors
+            """
         }
       }
     }
