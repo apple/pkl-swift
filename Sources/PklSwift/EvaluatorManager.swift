@@ -160,7 +160,7 @@ public actor EvaluatorManager {
     }
 
     #if libpkl
-    func getVersion() throws -> String {
+    func getVersion() async throws -> String {
         try LibPklClient.getVersion()
     }
     #else
