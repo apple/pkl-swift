@@ -252,7 +252,7 @@ prb {
           run =
             """
             mkdir -p .out/test-results/
-            swift test --traits libpkl_static -vv --parallel --num-workers 1 --xunit-output .out/test-results/xunit.xml -Xswiftc -warnings-as-errors
+            swift test --traits libpkl_static -Xlinker "$HOME/${LIBPKL_DIR}/lib/libpkl.a" -vv --parallel --num-workers 1 --xunit-output .out/test-results/xunit.xml -Xswiftc -warnings-as-errors
             """
         }
       }
