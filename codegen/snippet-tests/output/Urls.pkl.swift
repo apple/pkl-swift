@@ -6,7 +6,7 @@ public enum Urls {}
 
 extension Urls {
     public enum UrlOrInt: Decodable, Hashable, Sendable {
-        case uRL(URL)
+        case foundationURL(Foundation.URL)
         case int(Int)
 
         private static func decodeNumeric(from decoder: any Decoder, _ container: any SingleValueDecodingContainer) -> UrlOrInt? {
@@ -22,8 +22,8 @@ extension Urls {
             }
             let value = try container.decode(PklSwift.PklAny.self).value
             switch value?.base {
-            case let decoded as URL:
-                self = UrlOrInt.uRL(decoded)
+            case let decoded as Foundation.URL:
+                self = UrlOrInt.foundationURL(decoded)
             default:
                 throw DecodingError.typeMismatch(
                     UrlOrInt.self,
@@ -39,26 +39,26 @@ extension Urls {
     public struct Module: PklRegisteredType, Decodable, Hashable, Sendable {
         public static let registeredIdentifier: String = "Urls"
 
-        public var homepage: URL
+        public var homepage: Foundation.URL
 
-        public var backup: URL?
+        public var backup: Foundation.URL?
 
-        public var mirrors: [URL]
+        public var mirrors: [Foundation.URL]
 
-        public var byName: [String: URL]
+        public var byName: [String: Foundation.URL]
 
-        public var uri: URL
+        public var uri: Foundation.URL
 
         public var aliased: UrlAlias
 
         public var either: UrlOrInt
 
         public init(
-            homepage: URL,
-            backup: URL?,
-            mirrors: [URL],
-            byName: [String: URL],
-            uri: URL,
+            homepage: Foundation.URL,
+            backup: Foundation.URL?,
+            mirrors: [Foundation.URL],
+            byName: [String: Foundation.URL],
+            uri: Foundation.URL,
             aliased: UrlAlias,
             either: UrlOrInt
         ) {
@@ -72,7 +72,7 @@ extension Urls {
         }
     }
 
-    public typealias UrlAlias = URL
+    public typealias UrlAlias = Foundation.URL
 
     /// Load the Pkl module at the given source and evaluate it into `Urls.Module`.
     ///
