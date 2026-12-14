@@ -1,0 +1,5 @@
+module CLibPklStatic [system] {
+  header "shim.h"
+
+  export *
+}

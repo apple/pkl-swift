@@ -93,7 +93,7 @@ public actor ExternalReaderClient {
     }
 
     public func close() async {
-        await self.transport.close()
+        try! self.transport.close()
     }
 
     func handleInitializeModuleReaderRequest(request: InitializeModuleReaderRequest) throws {
