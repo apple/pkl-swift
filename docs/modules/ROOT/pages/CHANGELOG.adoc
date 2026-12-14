@@ -1,5 +1,43 @@
 = Changelog
 
+[[release-0.11.0]]
+== 0.11.0 (2026-12-15)
+
+=== Additions
+
+* Add support for binding to libpkl (https://github.com/apple/pkl-swift/pull/182[#182]).
++
+pkl-swift can now to bind to Pkl using libpkl, Pkl's C library. To bind to libpkl, add the `"libpkl_shared"` trait (to bind to the shared library), or the `"libpkl_static"` trait (to bind to the static library).
++
+libpkl needs to be available on the build machine. For ease of use, use https://en.wikipedia.org/wiki/Pkg-config[`pkg-config`], e.g. `PKG_CONFIG_PATH="$libpkl_dir/lib/pkgconfig" swift build`.
+* Add `net.Url` support (https://github.com/apple/pkl-swift/pull/195[#195]).
+
+=== Fixes
+
+* Guard macOS process teardown against unlaunched task (https://github.com/apple/pkl-swift/pull/184[#184]).
+* Qualify mapped PklSwift runtime type references (https://github.com/apple/pkl-swift/pull/191[#191]).
+* Escape paths when locating generator settings (https://github.com/apple/pkl-swift/pull/192[#192]).
++
+In the code generator, types that come from an imported library are now qualified with the import name.
+This fixes a possible problem where a generated type conflicts with a library type name.
+* Fix decoding of negative fixint bytes (https://github.com/apple/pkl-swift/pull/201[#201]).
+* Fix potential out-of-bounds array indexing in decoder (https://github.com/apple/pkl-swift/pull/203[#203]).
+
+=== Changes
+
+* Use swift-subprocesses to spawn `pkl` CLI (https://github.com/apple/pkl-swift/pull/193[#193]).
+* Allow pkl-swift to build on more platforms (https://github.com/apple/pkl-swift/pull/194[#194]).
+
+=== Contributors ❤️
+
+Thank you to all our contributors!
+
+* https://github.com/bioball[@bioball]
+* https://github.com/HT154[@HT154]
+* https://github.com/jakepetroules[@jakepetroules]
+* https://github.com/ldaley[@ldaley]
+* https://github.com/rksharma-owg[@rksharma-owg]
+
 [[release-0.10.0]]
 == 0.10.0 (2026-07-15)
 
