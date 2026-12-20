@@ -1,5 +1,5 @@
 /*
- * Copyright © 2024-2025 Apple Inc. and the Pkl project authors. All rights reserved.
+ * Copyright © 2024-2026 Apple Inc. and the Pkl project authors. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
 #include "Discovery.h"
 
 #include <atomic>
+#include <cstring>
 #include <iterator>
 #include <type_traits>
 #include <vector>
@@ -31,14 +32,14 @@
 #include <os/lock.h>
 #endif
 
-/// Enumerate over all Swift type metadata sections in the current process.
+/// Enumerate over all Swift protocol conformance sections in the current process.
 ///
 /// - Parameters:
 ///   - body: A function to call once for every section in the current process.
-///     A pointer to the first type metadata record and the number of records
-///     are passed to this function.
+///     A pointer to the first protocol conformance record and the number of
+///     records are passed to this function.
 template <typename SectionEnumerator>
-static void enumerateTypeMetadataSections(const SectionEnumerator& body);
+static void enumerateProtocolConformanceSections(const SectionEnumerator& body);
 
 #pragma mark - Swift ABI
 
@@ -122,10 +123,6 @@ private:
   PKLSRelativePointer<MetadataAccessFunction> _metadataAccessFunction;
 
 public:
-  const char *_Nullable getName(void) const& {
-    return _name.get();
-  }
-
   void *_Nullable getMetadata(void) const& {
     if (auto fp = _metadataAccessFunction.get()) {
       return (* fp)(0xFF).value;
@@ -138,29 +135,77 @@ public:
   }
 };
 
-/// A type representing a relative pointer to a type descriptor.
+/// A type representing a protocol descriptor.
 ///
-/// This type is derived from `TargetTypeMetadataRecord` in the Swift
-/// repository.
-struct PKLSTypeMetadataRecord {
+/// This type is derived from `TargetProtocolDescriptor` in the Swift repository.
+struct PKLSProtocolDescriptor {
 private:
-  PKLSRelativePointerIntPair<void, unsigned int> _pointer;
+  uint32_t _flags;
+  PKLSRelativePointer<void> _parent;
+  PKLSRelativePointer<char> _name;
 
 public:
-  const PKLSTypeContextDescriptor *_Nullable getContextDescriptor(void) const {
-    switch (_pointer.getInt()) {
+  const char *_Nullable getName(void) const& {
+    return _name.get();
+  }
+};
+
+/// A type representing a protocol conformance descriptor.
+///
+/// This type is derived from `TargetProtocolConformanceDescriptor` in the Swift
+/// repository.
+struct PKLSProtocolConformanceDescriptor {
+private:
+  PKLSRelativePointerIntPair<PKLSProtocolDescriptor, unsigned int, 1> _protocol;
+  PKLSRelativePointer<void> _typeReference;
+  PKLSRelativePointer<void> _witnessTable;
+  uint32_t _flags;
+
+public:
+  const PKLSProtocolDescriptor *_Nullable getProtocolDescriptor(void) const {
+    switch (_protocol.getInt()) {
     case 0: // Direct pointer.
-      return reinterpret_cast<const PKLSTypeContextDescriptor *>(_pointer.get());
+      return _protocol.get();
     case 1: // Indirect pointer (pointer to a pointer.)
             // The inner pointer is signed when pointer authentication
             // instructions are available.
-      if (auto contextDescriptor = reinterpret_cast<PKLSTypeContextDescriptor *const PKLS_PTRAUTH_SWIFT_TYPE_DESCRIPTOR *>(_pointer.get())) {
-        return *contextDescriptor;
+      if (auto protocolDescriptor = reinterpret_cast<PKLSProtocolDescriptor *const PKLS_PTRAUTH_SWIFT_TYPE_DESCRIPTOR *>(_protocol.get())) {
+        return *protocolDescriptor;
       }
       [[fallthrough]];
     default: // Unsupported or invalid.
       return nullptr;
     }
+  }
+
+  const PKLSTypeContextDescriptor *_Nullable getTypeContextDescriptor(void) const {
+    switch ((_flags >> 3) & 0x7u) {
+    case 0: // Direct type descriptor.
+      return reinterpret_cast<const PKLSTypeContextDescriptor *>(_typeReference.get());
+    case 1: // Indirect type descriptor (pointer to a pointer.)
+            // The inner pointer is signed when pointer authentication
+            // instructions are available.
+      if (auto contextDescriptor = reinterpret_cast<PKLSTypeContextDescriptor *const PKLS_PTRAUTH_SWIFT_TYPE_DESCRIPTOR *>(_typeReference.get())) {
+        return *contextDescriptor;
+      }
+      [[fallthrough]];
+    default: // Objective-C class reference, unsupported, or invalid.
+      return nullptr;
+    }
+  }
+};
+
+/// A type representing a relative pointer to a protocol conformance descriptor.
+///
+/// This type is derived from `TargetProtocolConformanceRecord` in the Swift
+/// repository.
+struct PKLSProtocolConformanceRecord {
+private:
+  PKLSRelativePointer<PKLSProtocolConformanceDescriptor> _descriptor;
+
+public:
+  const PKLSProtocolConformanceDescriptor *_Nullable getDescriptor(void) const {
+    return _descriptor.get();
   }
 };
 
@@ -171,11 +216,11 @@ public:
 // only one image (this one) with Swift code in it.
 // SEE: https://github.com/apple/swift/tree/main/stdlib/public/runtime/ImageInspectionStatic.cpp
 
-extern "C" const char sectionBegin __asm("section$start$__TEXT$__swift5_types");
-extern "C" const char sectionEnd __asm("section$end$__TEXT$__swift5_types");
+extern "C" const char sectionBegin __asm("section$start$__TEXT$__swift5_proto");
+extern "C" const char sectionEnd __asm("section$end$__TEXT$__swift5_proto");
 
 template <typename SectionEnumerator>
-static void enumerateTypeMetadataSections(const SectionEnumerator& body) {
+static void enumerateProtocolConformanceSections(const SectionEnumerator& body) {
   auto size = std::distance(&sectionBegin, &sectionEnd);
   body(&sectionBegin, size);
 }
@@ -255,11 +300,11 @@ static PKLSMachHeaderList getMachHeaders(void) {
 }
 
 template <typename SectionEnumerator>
-static void enumerateTypeMetadataSections(const SectionEnumerator& body) {
+static void enumerateProtocolConformanceSections(const SectionEnumerator& body) {
   PKLSMachHeaderList machHeaders = getMachHeaders();
   for (auto mh : machHeaders) {
     unsigned long size = 0;
-    const void *section = getsectiondata(mh, SEG_TEXT, "__swift5_types", &size);
+    const void *section = getsectiondata(mh, SEG_TEXT, "__swift5_proto", &size);
     if (section && size > 0) {
       body(section, size);
     }
@@ -307,10 +352,10 @@ PKLS_IMPORT_FROM_STDLIB void swift_enumerateAllMetadataSections(
 );
 
 template <typename SectionEnumerator>
-static void enumerateTypeMetadataSections(const SectionEnumerator& body) {
+static void enumerateProtocolConformanceSections(const SectionEnumerator& body) {
   swift_enumerateAllMetadataSections([] (const MetadataSections *sections, void *context) {
     const auto& body = *reinterpret_cast<const SectionEnumerator *>(context);
-    MetadataSectionRange section = sections->swift5_type_metadata;
+    MetadataSectionRange section = sections->swift5_protocol_conformances;
     if (section.start && section.length > 0) {
       body(reinterpret_cast<const void *>(section.start), section.length);
     }
@@ -321,34 +366,37 @@ static void enumerateTypeMetadataSections(const SectionEnumerator& body) {
 
 #pragma mark -
 
-void pkls_enumerateTypes(PKLSTypeNameFilter nameFilter, PKLSTypeEnumerator body, void *context) {
-  enumerateTypeMetadataSections([=] (const void *section, size_t size) {
-    auto records = reinterpret_cast<const PKLSTypeMetadataRecord *>(section);
-    size_t recordCount = size / sizeof(PKLSTypeMetadataRecord);
+void pkls_enumerateTypes(PKLSTypeEnumerator body, void *context) {
+  enumerateProtocolConformanceSections([=] (const void *section, size_t size) {
+    auto records = reinterpret_cast<const PKLSProtocolConformanceRecord *>(section);
+    size_t recordCount = size / sizeof(PKLSProtocolConformanceRecord);
 
     for (size_t i = 0; i < recordCount; i++) {
       const auto& record = records[i];
 
-      auto contextDescriptor = record.getContextDescriptor();
+      auto conformanceDescriptor = record.getDescriptor();
+      if (!conformanceDescriptor) {
+        continue;
+      }
+
+      // Check the protocol before realizing the type's metadata, because doing
+      // so can run arbitrary code from the image that declares the type (such
+      // as an Objective-C class's +initialize.)
+      auto protocolDescriptor = conformanceDescriptor->getProtocolDescriptor();
+      const char *protocolName = protocolDescriptor ? protocolDescriptor->getName() : nullptr;
+      if (!protocolName || std::strcmp(protocolName, "PklRegisteredType") != 0) {
+        continue;
+      }
+
+      auto contextDescriptor = conformanceDescriptor->getTypeContextDescriptor();
       if (!contextDescriptor) {
-        // This type metadata record is invalid (or we don't understand how to
-        // get its context descriptor), so skip it.
+        // This conformance descriptor is invalid (or uses a type reference we
+        // don't support), so skip it.
         continue;
       } else if (contextDescriptor->isGeneric()) {
         // Generic types cannot be fully instantiated without generic
         // parameters, which is not something we can know abstractly.
         continue;
-      }
-
-      // If the caller supplied a name filtering function, check that the type's
-      // name passes. This will be more expensive than the checks above, but
-      // should be cheaper than realizing the metadata.
-      if (nameFilter) {
-        const char *typeName = contextDescriptor->getName();
-        bool nameOK = typeName && (* nameFilter)(typeName, context);
-        if (!nameOK) {
-          continue;
-        }
       }
 
       if (void *typeMetadata = contextDescriptor->getMetadata()) {
