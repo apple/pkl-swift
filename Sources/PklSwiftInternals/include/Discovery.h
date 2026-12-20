@@ -1,5 +1,5 @@
 /*
- * Copyright © 2024-2025 Apple Inc. and the Pkl project authors. All rights reserved.
+ * Copyright © 2024-2026 Apple Inc. and the Pkl project authors. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,8 +19,6 @@
 
 #include "Defines.h"
 
-#include <stdbool.h>
-
 PKLS_ASSUME_NONNULL_BEGIN
 
 /// The type of callback that is called by `pkls_enumerateTypes()`.
@@ -31,31 +29,19 @@ PKLS_ASSUME_NONNULL_BEGIN
 ///     `pkls_enumerateTypes()`.
 typedef void (* PKLSTypeEnumerator)(void *typeMetadata, void *_Null_unspecified context);
 
-/// The type name filter that is called by `pkls_enumerateTypes()`.
+/// Enumerate the non-generic Swift types in the current process that declare a
+/// conformance to a protocol named `PklRegisteredType`.
 ///
 /// - Parameters:
-///   - typeName: The name of the type being considered, as a C string.
-///   - context: An arbitrary pointer passed by the caller to
-///     `pkls_enumerateTypes()`.
-///
-/// - Returns: Whether or not the type named by `typeName` should be passed to
-///   the corresponding enumerator function.
-typedef bool (* PKLSTypeNameFilter)(const char *typeName, void *_Null_unspecified context);
-
-/// Enumerate all types known to Swift found in the current process.
-///
-/// - Parameters:
-///   - nameFilter: If not `nullptr`, a filtering function that checks if a type
-///     name is valid before realizing the type.
 ///   - body: A function to invoke. `context` is passed to it along with a
 ///     type metadata pointer (which can be bitcast to `Any.Type`.)
 ///   - context: An arbitrary pointer to pass to `body`.
 ///
-/// This function may enumerate the same type more than once (for instance, if
-/// it is present in an image's metadata table multiple times, or if it is an
-/// Objective-C class implemented in Swift.) Callers are responsible for
-/// deduping type metadata pointers passed to `body`.
-PKLS_EXTERN void pkls_enumerateTypes(PKLSTypeNameFilter _Nullable nameFilter, PKLSTypeEnumerator body, void *_Null_unspecified context);
+/// Only the metadata of these types is realized. The protocol is matched by
+/// name, so callers must check that each type conforms to the protocol they
+/// expect. This function may enumerate the same type more than once; callers
+/// are responsible for deduping type metadata pointers passed to `body`.
+PKLS_EXTERN void pkls_enumerateTypes(PKLSTypeEnumerator body, void *_Null_unspecified context);
 
 PKLS_ASSUME_NONNULL_END
 

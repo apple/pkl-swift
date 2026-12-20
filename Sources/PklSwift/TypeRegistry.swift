@@ -20,6 +20,8 @@ import PklSwiftInternals
 /// Marker protocol that all generated Pkl types should conform to.
 ///
 /// It is used by the TypeRegistry to find the types at runtime, and dynamically form a registry of all known pkl types.
+/// Only types that declare the conformance themselves are found. A subclass that inherits it must be registered with
+/// ``registerPklTypes(_:)``.
 public protocol PklRegisteredType: Decodable, Sendable, CodingKeyRepresentable {
     static var registeredIdentifier: String { get }
 }
@@ -36,10 +38,6 @@ extension PklRegisteredType {
 
 /// This type registry
 struct TypeRegistry {
-    // TODO: We could optimize the registry building by filtering types by name
-    // We'd then need to use a macro on the declared types though to generate "__🟠$pkl_type__MyType" types that speed up the discovery.
-    // private static let _pklTypeTypeNameMagic = "__🟠$pkl_type__"
-
     typealias DecoderInitializer<T> = (_PklDecoder) throws -> T
     typealias AnyDecoderInitializer = (_PklDecoder) throws -> Any
     struct RegistryEntry {
@@ -92,14 +90,6 @@ extension TypeRegistry {
         TypeRegistry._shared = TypeRegistry()
 
         pkls_enumerateTypes(
-            /* nameFilter: */ nil,
-            // If we wanted to do filtering by name, this is the place to do it.
-            // { typeName, _ in
-            //   // strstr() lets us avoid copying either string before comparing.
-            //   return Self._pklTypeTypeNameMagic.withCString { typeNameMagic in
-            //     nil != strstr(typeName, typeNameMagic)
-            //   }
-            // }
             /* typeEnumerator: */ { type, _ in
                 if let type = unsafeBitCast(type, to: Any.Type.self) as? any PklRegisteredType.Type {
                     var registry = TypeRegistry._shared!
@@ -148,12 +138,11 @@ extension TypeRegistry {
 }
 
 /// Explicitly registers a set of ``PklRegisteredType`` conformers, bypassing
-/// the automatic O(N) type discovery that scans all Swift types in the binary.
+/// the automatic type discovery.
 ///
-/// In large binaries, the default type discovery must iterate all Swift types
-/// linked into the process to find ``PklRegisteredType`` conformers. For
-/// binaries with thousands of types, this can add several seconds of latency on
-/// the first Pkl module load.
+/// The default type discovery reads the protocol conformance records of every
+/// image loaded into the process to find ``PklRegisteredType`` conformers. In
+/// large binaries, this can add latency to the first Pkl module load.
 ///
 /// Call this once, before any `loadFrom` call:
 ///
