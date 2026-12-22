@@ -71,13 +71,22 @@ extension Pipe: Reader {
 
 extension FileHandle: Reader {
     public func read(into: UnsafeMutableRawBufferPointer) throws -> Int {
+        guard let base = into.baseAddress else { return 0 }
+        var totalRead = 0
+        #if os(Windows)
+        // `FileHandle.fileDescriptor` is unavailable on Windows, so use the public API.
+        // Loop until all requested bytes are read or EOF.
+        while totalRead < into.count {
+            guard let data = try self.read(upToCount: into.count - totalRead), !data.isEmpty else { break }
+            data.copyBytes(to: UnsafeMutableRawBufferPointer(start: base + totalRead, count: data.count))
+            totalRead += data.count
+        }
+        #else
         // Read directly into the caller's buffer via POSIX read() to avoid
         // the per-call NSConcreteData allocation from NSFileHandle.read(upToCount:).
         // Loop until all requested bytes are read or EOF — short reads are
         // normal on pipes (e.g., the JVM writes through an 8 KB BufferedOutputStream).
-        guard let base = into.baseAddress else { return 0 }
         let fd = fileDescriptor
-        var totalRead = 0
         while totalRead < into.count {
             let n = Foundation.read(fd, base + totalRead, into.count - totalRead)
             if n < 0 {
@@ -86,6 +95,7 @@ extension FileHandle: Reader {
             if n == 0 { break }
             totalRead += n
         }
+        #endif
         return totalRead
     }
 
