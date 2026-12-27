@@ -212,6 +212,13 @@ class FixturesTest: XCTestCase {
         )
     }
 
+    func testEqualityWithOptionalProperty() {
+        let dog = Poly.Dog(barks: true, hates: nil, name: "Ruuf", exists: true)
+        XCTAssertEqual(dog, Poly.Dog(barks: true, hates: nil, name: "Ruuf", exists: true))
+        XCTAssertNotEqual(dog, Poly.Dog(barks: true, hates: nil, name: "Rex", exists: true))
+        XCTAssertNotEqual(dog, Poly.Dog(barks: true, hates: dog, name: "Ruuf", exists: true))
+    }
+
     func testPolymorphicModules() async throws {
         let result = try await ExtendedModule.loadFrom(
             evaluator: self.evaluator,

@@ -1051,42 +1051,42 @@ extension pkl_swift_example_Poly {
 
         public static func ==(lhs: Module, rhs: Module) -> Bool {
             arrayEquals(arr1: lhs.beings, arr2: rhs.beings)
-            && lhs.beings2 == nil && rhs.beings2 == nil || arrayEquals(arr1: lhs.beings2, arr2: rhs.beings2)
+            && (lhs.beings2 == nil && rhs.beings2 == nil || arrayEquals(arr1: lhs.beings2, arr2: rhs.beings2))
             && arrayEquals(arr1: lhs.beings3, arr2: rhs.beings3)
-            && lhs.beings4 == nil && rhs.beings4 == nil || arrayEquals(arr1: lhs.beings4, arr2: rhs.beings4)
-            && lhs.dogs == nil && rhs.dogs == nil || lhs.dogs == rhs.dogs
+            && (lhs.beings4 == nil && rhs.beings4 == nil || arrayEquals(arr1: lhs.beings4, arr2: rhs.beings4))
+            && (lhs.dogs == nil && rhs.dogs == nil || lhs.dogs == rhs.dogs)
             && lhs.rex == rhs.rex
             && mapEquals(map1: lhs.moreBeings, map2: rhs.moreBeings)
-            && lhs.moreBeings2 == nil && rhs.moreBeings2 == nil || mapEquals(map1: lhs.moreBeings2, map2: rhs.moreBeings2)
-            && lhs.moreBeings3 == nil && rhs.moreBeings3 == nil || mapEquals(map1: lhs.moreBeings3, map2: rhs.moreBeings3)
+            && (lhs.moreBeings2 == nil && rhs.moreBeings2 == nil || mapEquals(map1: lhs.moreBeings2, map2: rhs.moreBeings2))
+            && (lhs.moreBeings3 == nil && rhs.moreBeings3 == nil || mapEquals(map1: lhs.moreBeings3, map2: rhs.moreBeings3))
             && mapEquals(map1: lhs.moreBeings4, map2: rhs.moreBeings4)
             && lhs.nestListing1 == rhs.nestListing1
-            && lhs.nestListing2 == nil && rhs.nestListing2 == nil || lhs.nestListing2 == rhs.nestListing2
+            && (lhs.nestListing2 == nil && rhs.nestListing2 == nil || lhs.nestListing2 == rhs.nestListing2)
             && lhs.nestListing3 == rhs.nestListing3
-            && lhs.nestListing4 == nil && rhs.nestListing4 == nil || lhs.nestListing4 == rhs.nestListing4
+            && (lhs.nestListing4 == nil && rhs.nestListing4 == nil || lhs.nestListing4 == rhs.nestListing4)
             && lhs.nestListings == rhs.nestListings
             && lhs.nestList1 == rhs.nestList1
-            && lhs.nestList2 == nil && rhs.nestList2 == nil || lhs.nestList2 == rhs.nestList2
+            && (lhs.nestList2 == nil && rhs.nestList2 == nil || lhs.nestList2 == rhs.nestList2)
             && lhs.nestList3 == rhs.nestList3
-            && lhs.nestList4 == nil && rhs.nestList4 == nil || lhs.nestList4 == rhs.nestList4
+            && (lhs.nestList4 == nil && rhs.nestList4 == nil || lhs.nestList4 == rhs.nestList4)
             && lhs.nestLists == rhs.nestLists
             && lhs.nestMapping1 == rhs.nestMapping1
-            && lhs.nestMapping2 == nil && rhs.nestMapping2 == nil || lhs.nestMapping2 == rhs.nestMapping2
+            && (lhs.nestMapping2 == nil && rhs.nestMapping2 == nil || lhs.nestMapping2 == rhs.nestMapping2)
             && lhs.nestMapping3 == rhs.nestMapping3
-            && lhs.nestMapping4 == nil && rhs.nestMapping4 == nil || lhs.nestMapping4 == rhs.nestMapping4
+            && (lhs.nestMapping4 == nil && rhs.nestMapping4 == nil || lhs.nestMapping4 == rhs.nestMapping4)
             && lhs.nestMappingObj1 == rhs.nestMappingObj1
-            && lhs.nestMappingObj2 == nil && rhs.nestMappingObj2 == nil || lhs.nestMappingObj2 == rhs.nestMappingObj2
+            && (lhs.nestMappingObj2 == nil && rhs.nestMappingObj2 == nil || lhs.nestMappingObj2 == rhs.nestMappingObj2)
             && lhs.nestMappingObj3 == rhs.nestMappingObj3
-            && lhs.nestMappingObj4 == nil && rhs.nestMappingObj4 == nil || lhs.nestMappingObj4 == rhs.nestMappingObj4
+            && (lhs.nestMappingObj4 == nil && rhs.nestMappingObj4 == nil || lhs.nestMappingObj4 == rhs.nestMappingObj4)
             && lhs.nestMappings == rhs.nestMappings
             && lhs.nestMap1 == rhs.nestMap1
-            && lhs.nestMap2 == nil && rhs.nestMap2 == nil || lhs.nestMap2 == rhs.nestMap2
+            && (lhs.nestMap2 == nil && rhs.nestMap2 == nil || lhs.nestMap2 == rhs.nestMap2)
             && lhs.nestMap3 == rhs.nestMap3
-            && lhs.nestMap4 == nil && rhs.nestMap4 == nil || lhs.nestMap4 == rhs.nestMap4
+            && (lhs.nestMap4 == nil && rhs.nestMap4 == nil || lhs.nestMap4 == rhs.nestMap4)
             && lhs.nestMapObj1 == rhs.nestMapObj1
-            && lhs.nestMapObj2 == nil && rhs.nestMapObj2 == nil || lhs.nestMapObj2 == rhs.nestMapObj2
+            && (lhs.nestMapObj2 == nil && rhs.nestMapObj2 == nil || lhs.nestMapObj2 == rhs.nestMapObj2)
             && lhs.nestMapObj3 == rhs.nestMapObj3
-            && lhs.nestMapObj4 == nil && rhs.nestMapObj4 == nil || lhs.nestMapObj4 == rhs.nestMapObj4
+            && (lhs.nestMapObj4 == nil && rhs.nestMapObj4 == nil || lhs.nestMapObj4 == rhs.nestMapObj4)
             && lhs.nestMaps == rhs.nestMaps
             && lhs.sameResultType == rhs.sameResultType
             && lhs.foosListing == rhs.foosListing
@@ -1384,7 +1384,7 @@ extension pkl_swift_example_Poly {
 
         public static func ==(lhs: Dog, rhs: Dog) -> Bool {
             lhs.barks == rhs.barks
-            && lhs.hates == nil && rhs.hates == nil || lhs.hates?.isDynamicallyEqual(to: rhs.hates) ?? false
+            && (lhs.hates == nil && rhs.hates == nil || lhs.hates?.isDynamicallyEqual(to: rhs.hates) ?? false)
             && lhs.name == rhs.name
             && lhs.exists == rhs.exists
         }
