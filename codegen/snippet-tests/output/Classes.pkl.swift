@@ -123,8 +123,8 @@ extension Classes {
         }
 
         public static func ==(lhs: Bug, rhs: Bug) -> Bool {
-            lhs.owner == nil && rhs.owner == nil || lhs.owner?.isDynamicallyEqual(to: rhs.owner) ?? false
-            && lhs.age == nil && rhs.age == nil || lhs.age == rhs.age
+            (lhs.owner == nil && rhs.owner == nil || lhs.owner?.isDynamicallyEqual(to: rhs.owner) ?? false)
+            && (lhs.age == nil && rhs.age == nil || lhs.age == rhs.age)
             && lhs.holdsBreathFor == rhs.holdsBreathFor
             && lhs.size == rhs.size
             && lhs.kind == rhs.kind
@@ -272,7 +272,7 @@ extension Classes {
             lhs.myself == rhs.myself
             && lhs.someoneElse.isDynamicallyEqual(to: rhs.someoneElse)
             && lhs.bike == rhs.bike
-            && lhs.firstName == nil && rhs.firstName == nil || lhs.firstName == rhs.firstName
+            && (lhs.firstName == nil && rhs.firstName == nil || lhs.firstName == rhs.firstName)
             && lhs.lastName == rhs.lastName
             && lhs.things == rhs.things
             && lhs.isAlive == rhs.isAlive

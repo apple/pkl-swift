@@ -231,7 +231,7 @@ local synthesizedEqualsEquals =
         module.indent.repeat(2)
       }
       when (field.type is Type.Optional) {
-        "lhs.\(prop) == nil && rhs.\(prop) == nil || \(renderEqualityCheck.apply(field.type.elem, prop, true))"
+        "(lhs.\(prop) == nil && rhs.\(prop) == nil || \(renderEqualityCheck.apply(field.type.elem, prop, true)))"
       } else {
         renderEqualityCheck.apply(field.type, prop, false)
       }
