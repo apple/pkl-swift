@@ -224,7 +224,9 @@ extension _MessagePackEncoder.SingleValueContainer: SingleValueEncodingContainer
         defer { self.canEncodeNewValue = false }
 
         let timeInterval = value.timeIntervalSince1970
-        let (integral, fractional) = modf(timeInterval)
+        // Round down, because nanoseconds are unsigned and always count forward from seconds.
+        let integral = timeInterval.rounded(.down)
+        let fractional = timeInterval - integral
 
         let seconds = Int64(integral)
         let nanoseconds = UInt32(fractional * Double(NSEC_PER_SEC))
