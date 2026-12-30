@@ -107,6 +107,19 @@ final class MessagePackEncodingTests: XCTestCase {
         XCTAssertEqual(value, [0xD6, 0xFF, 0x00, 0x00, 0x00, 0x01])
     }
 
+    func testEncodeDateBeforeEpochWithFraction() throws {
+        let date = Date(timeIntervalSince1970: -0.5)
+        let value = try self.encode(date)
+        XCTAssertEqual(
+            value,
+            [
+                0xC7, 0x0C, 0xFF, 0x1D, 0xCD, 0x65, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+            ]
+        )
+        let decoded = try MessagePackDecoder(reader: BufferReader(value)).decode(as: Date.self)
+        XCTAssertEqual(decoded, date)
+    }
+
     func testEncodeDistantPast() throws {
         let date = Date.distantPast
         let value = try self.encode(date)
