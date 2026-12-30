@@ -185,7 +185,7 @@ extension EvaluatorOptions {
             modulePaths: self.modulePaths,
             env: self.env,
             properties: self.properties,
-            timeout: self.timeout,
+            timeoutSeconds: self.timeoutSeconds(),
             rootDir: self.rootDir,
             cacheDir: self.cacheDir,
             outputFormat: self.outputFormat,
@@ -195,6 +195,14 @@ extension EvaluatorOptions {
             externalResourceReaders: self.externalResourceReaders,
             traceMode: self.traceMode?.rawValue
         )
+    }
+
+    /// The timeout in whole seconds, rounded up so that a sub-second timeout does not become zero.
+    func timeoutSeconds() -> Int64? {
+        guard let components = self.timeout?.components else {
+            return nil
+        }
+        return components.attoseconds > 0 ? components.seconds + 1 : components.seconds
     }
 
     func project() -> ProjectOrDependency? {

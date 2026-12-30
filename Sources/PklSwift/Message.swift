@@ -132,7 +132,7 @@ struct CreateEvaluatorRequest: ClientRequestMessage, Sendable {
     var modulePaths: [String]?
     var env: [String: String]?
     var properties: [String: String]?
-    var timeout: Swift.Duration?
+    var timeoutSeconds: Int64?
     var rootDir: String?
     var cacheDir: String?
     var outputFormat: String?
