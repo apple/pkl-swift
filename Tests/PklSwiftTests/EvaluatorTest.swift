@@ -439,6 +439,20 @@ final class PklSwiftTests: XCTestCase {
         }
     }
 
+    func testTimeout() async throws {
+        var options = EvaluatorOptions.preconfigured
+        options.timeout = .seconds(1)
+        let evaluator = try await manager.newEvaluator(options: options)
+        do {
+            _ = try await evaluator.evaluateOutputText(
+                source: .text("foo = IntSeq(0, 1000000000000).fold(0, (acc, n) -> acc + n)")
+            )
+            XCTFail("Expected evaluation to time out")
+        } catch let error as PklError {
+            XCTAssertTrue(error.message.contains("timed out"), error.message)
+        }
+    }
+
     func testHttpRewrites() async throws {
         let version = try await SemanticVersion(EvaluatorManager().getVersion())!
         if version.major == 0, version.minor < 29 {
