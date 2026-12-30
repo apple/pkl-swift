@@ -55,7 +55,7 @@ public func arrayEquals(arr1: [(any DynamicallyEquatable)?]?, arr2: [(any Dynami
     guard let arr1,
           let arr2,
           arr1.count == arr2.count else { return false }
-    return zip(arr1, arr2).allSatisfy { $0?.isDynamicallyEqual(to: $1) ?? false }
+    return zip(arr1, arr2).allSatisfy { $0?.isDynamicallyEqual(to: $1) ?? ($1 == nil) }
 }
 
 public func mapEquals<K>(map1: [K: (any DynamicallyEquatable)?]?, map2: [K: (any DynamicallyEquatable)?]?) -> Bool {
@@ -68,7 +68,7 @@ public func mapEquals<K>(map1: [K: (any DynamicallyEquatable)?]?, map2: [K: (any
         guard let v2 = map2[k] else {
             return false
         }
-        return v?.isDynamicallyEqual(to: v2) ?? false
+        return v?.isDynamicallyEqual(to: v2) ?? (v2 == nil)
     }
 }
 
